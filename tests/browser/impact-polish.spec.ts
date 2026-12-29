@@ -10,11 +10,11 @@ for(const weapon of ['missile-normal','cannon-normal','cannon-special','bowl-nor
   return {weapon,backend:q.renderer.backend,version:g.gameVersion,removed,ground:g.ground(900),hp:g.tanks[1].hp,maxHP:g.tanks[1].maxHP,damage:s.events.filter((e:any)=>e.type==='damage'&&e.data.target===1).map((e:any)=>e.data.requested),impacts:s.events.filter((e:any)=>e.type==='impact').map((e:any)=>e.data),terrain:s.events.filter((e:any)=>e.type==='terrain').map((e:any)=>e.data),profiles:s.events.filter((e:any)=>e.type==='excavation-profile').map((e:any)=>e.data),viewport:q.renderer.viewport};
  },weapon);
  expect(report.backend).toBe('pixi');expect(report.version).toBe(version);expect(report.damage.length).toBeGreaterThan(0);expect(await page.locator('#game-overlay').isVisible()).toBe(false);
- if(weapon==='missile-normal'){expect(report.damage).toEqual([168,134,101,67]);expect(report.removed).toBe(0);expect(report.impacts.map((e:any)=>e.section)).toEqual([1,2,3,4]);}
- if(weapon==='cannon-normal'){expect(report.terrain[0].radius).toBeCloseTo(99.9);expect(report.terrain[0].depth).toBe(32.5);expect(report.removed).toBeGreaterThan(0);}
- if(weapon==='cannon-special')expect(report.removed).toBe(0);
- if(weapon==='bowl-normal')expect(report.removed).toBe(0); // 54 - 65 < 0 for a direct hit.
- if(weapon==='ion-special'){expect(report.terrain).toHaveLength(1);expect(report.terrain[0].radius).toBeCloseTo(91.8);expect(report.terrain[0].depth).toBe(90);expect(report.profiles[0].depthReduction).toBe(0);expect(report.removed).toBeGreaterThan(10000);}
+ if(weapon==='missile-normal'){expect(report.damage).toEqual([115,92,68,46]);expect(report.removed).toBe(2889);expect(report.impacts.map((e:any)=>e.section)).toEqual([1,2,3,4]);expect(report.terrain.map((e:any)=>[e.radius,e.depth])).toEqual([[99,66],[72,48],[51,33],[24,15]]);}
+ if(weapon==='cannon-normal'){expect(report.terrain[0].radius).toBeCloseTo(177);expect(report.terrain[0].depth).toBe(117);expect(report.removed).toBe(18522);}
+ if(weapon==='cannon-special'){expect(report.terrain[0].radius).toBe(78);expect(report.terrain[0].depth).toBe(51);expect(report.removed).toBe(756);}
+ if(weapon==='bowl-normal')expect(report.removed).toBe(2889); // 投石直击的坑与飞火首节一致：99 × 66。
+ if(weapon==='ion-special'){expect(report.terrain).toHaveLength(1);expect(report.terrain[0].radius).toBeCloseTo(150);expect(report.terrain[0].depth).toBe(99);expect(report.profiles[0].direct).toBe(false);expect(report.removed).toBe(23706);}
  for(const selector of ['#fire-button','#move-left','#move-right']){const r=await page.locator(selector).boundingBox();if(r){expect(r.width).toBeGreaterThanOrEqual(44);expect(r.height).toBeGreaterThanOrEqual(44);expect(r.y+r.height).toBeLessThanOrEqual(834);}}
  writeFileSync(`QA/v${version}-${weapon}-${browserName}.json`,JSON.stringify(report,null,2));await page.screenshot({path:`QA/v${version}-${weapon}-${browserName}-1194.png`,scale:'css'});
 });
