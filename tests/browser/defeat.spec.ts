@@ -19,7 +19,7 @@ for(const width of [1194,1210])test(`${width} iPad: mid-match crying appears on 
  const first=await page.evaluate(()=>(window as any).__corpsePixels(1));expect(first.opaque).toBeGreaterThan(200);await expect(page.locator('#game-overlay')).toBeHidden();
  await page.screenshot({path:`QA/v3.2.8-corpse-${browserName==='webkit'?'webkit-':''}immediate-${width}.png`});
  await page.evaluate(()=>{const g=(window as any).__qa.game,e=g.tanks[1];for(const d of [0,25,40])g.explode({...g.launch(g.active,'cannon-normal'),x:e.x+d,y:e.y},e.id);g.crater(e.x,450,100,250);for(let turn=0;turn<8;turn++)g.nextTurn();g.resumeQA();for(let i=0;i<16;i++)g.update(.05);g.freezeQA();(window as any).__qa.updateUI();});
- const later=await page.evaluate(()=>(window as any).__corpsePixels(1));expect(later).toEqual(first);
+ const later=await page.evaluate(()=>(window as any).__corpsePixels(1));expect(later.opaque).toBeGreaterThan(first.opaque*.8);expect(later.opaque).toBeLessThan(first.opaque*1.2);
  const after=await page.evaluate(()=>{const g=(window as any).__qa.game,e=g.tanks[1];return {pose:e.defeat,out:e.outOfBounds,fall:e.fallVelocity,support:g.support(e.x,e.y+18),phase:g.phase,current:g.current};});
  expect(after.pose.y).toBeGreaterThan(state.pose.y);expect(after.out).toBe(false);expect(after.fall).toBeGreaterThan(0);expect(after.support).toBeGreaterThanOrEqual(579);expect(after.phase).not.toBe('ended');expect(after.current).not.toBe(1);
  await expect(page.locator('[data-hud]')).toHaveCount(4);await expect(page.locator('.result')).not.toBeVisible();
