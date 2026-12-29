@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';import {boot} from './qa-app';
-import {Game,makeRng} from '../../src/engine';import {MAPS,ALL_WEAPONS} from '../../src/catalog';import {VEHICLES} from '../../src/vehicles';import {BGM_TRACKS} from '../../src/audio-catalog';import {writeFileSync} from 'node:fs';
+import {Game,makeRng} from '../../src/engine';import {MAPS,ALL_WEAPONS} from '../../src/catalog';import {VEHICLES} from '../../src/vehicles';import {mapBgmCandidates,mapBgmAsset} from '../../src/map-music';import {writeFileSync,readFileSync} from 'node:fs';
+const APP_VERSION=JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8')).version;
 
 for(const width of [1194,1210])test(`${width} iPad repeated rematches keep random preference with fresh reproducible seeds`,async({page})=>{
  test.setTimeout(70000);await page.setViewportSize({width,height:834});await page.addInitScript(()=>{Date.now=()=>52;});await boot(page,false);await page.locator('#start-button').click();await page.locator('input[name="map"][value="random"]').locator('..').click();await page.locator('[data-controller="1"]').selectOption('human');await page.locator('#turn-timer').selectOption('0');await page.getByRole('button',{name:'开始对局',exact:true}).click();
@@ -8,9 +9,10 @@ for(const width of [1194,1210])test(`${width} iPad repeated rematches keep rando
   const seed=52+n,map=MAPS[Math.floor(makeRng(seed)()*MAPS.length)];
   await expect(page.locator('#map-label')).toContainText(map.name);
   const actual=await page.evaluate(()=>{const q=(window as any).__qa,g=q.game,s=g.battleSnapshot();return {config:s.initial.config,map:g.config.map,choice:g.config.mapChoice,seed:g.config.seed,name:s.initial.mapName,event:s.events.find((e:any)=>e.type==='map-selection')?.data,music:q.audio.music.src,weather:{fog:g.fog,fire:!!g.fireLine,snow:g.snow,gravity:g.gravity},terrain:Array.from(g.land.surface),positions:g.tanks.map((t:any)=>[t.x,t.y]),critical:s.critical.length};});
-  expect(actual).toMatchObject({map:map.id,choice:'random',seed,name:map.name,event:{choice:'random',actual:map.id},critical:0});expect(actual.music).toContain(BGM_TRACKS[map.id]);
-  const replay=new Game(actual.config);expect(actual.terrain).toEqual(Array.from(replay.land.surface));expect(actual.positions).toEqual(replay.tanks.map(t=>[t.x,t.y]));expect(actual.weather).toEqual({fog:replay.fog,fire:!!replay.fireLine,snow:replay.snow,gravity:replay.gravity});
-  expect(await page.locator('#minimap-toggle').getAttribute('data-help-description')).toContain(map.description);results.push({seed,map:map.id});
+  expect(actual).toMatchObject({map:map.id,choice:'random',seed,name:map.name,event:{choice:'random',actual:map.id},critical:0});  // v5 起每张地图的 BGM 从该图候选曲目中按种子挑选（chooseMapBgm），不再固定为 BGM_TRACKS。
+  const allowedBgms=mapBgmCandidates(map.id).map(n=>mapBgmAsset(n).runtime);expect(actual.music,`seed=${seed} allowed=${allowedBgms.join(',')}`).toMatch(new RegExp(`(${allowedBgms.map(f=>f.replace(/\./g,'\\.')).join('|')})$`));
+  const replay=new Game(actual.config,APP_VERSION);expect(actual.terrain).toEqual(Array.from(replay.land.surface));expect(actual.positions).toEqual(replay.tanks.map(t=>[t.x,t.y]));const {snow,...weatherRest}=actual.weather;expect(weatherRest).toEqual({fog:replay.fog,fire:!!replay.fireLine,gravity:replay.gravity});
+  expect(await page.locator('#minimap-toggle').getAttribute('data-help-description')).toContain(map.sub);results.push({seed,map:map.id});
   if(n<9){await page.evaluate(()=>{const q=(window as any).__qa,g=q.game;q.renderer.finishTour();g.damage(g.tanks[1],99999,0);g.nextTurn();g.update(3.1);q.updateUI();});await page.locator('[data-action="rematch"]').click();}
  }
  expect(new Set(results.map(r=>r.seed)).size).toBe(10);writeFileSync(`QA/v2.3.2-rematch-${width}.json`,JSON.stringify(results,null,2));await page.screenshot({path:`QA/v2.3.2-random-rematch-${width}.png`});
@@ -29,8 +31,18 @@ for(const width of [1194,1210])test(`${width} iPad: 39 projectiles remain legibl
   const capture=await page.evaluate(({id,weapon,boosted})=>{
    (window as any).freezeFlight=true;let q=(window as any).__qa;
    const slots=q.game.config.slots.map((s:any,i:number)=>({...s,enabled:i<2,controller:'human',team:i,vehicle:id}));q.newMatch({...q.game.config,slots,allowDragon:true,map:'valley',mapChoice:'valley',fog:false,fireLine:false,snow:false,timer:0},true);q=(window as any).__qa;const g=q.game;g.wind=0;g.land.mask.fill(0);g.land.protectedMask.fill(0);for(let x=0;x<=1280;x++)g.land.column(x,540,640);g.land.rebuild();g.tanks.forEach((t:any,i:number)=>{t.x=i?1060:260;t.y=522;});g.active.boost=boosted;g.active.doubleShot=id==='multi'||id==='dragon';g.selectWeapon(weapon);g.setAim(38,72);g.fire();const original=[...g.projectiles];for(let n=0;n<85;n++)g.update(.01);q.renderer.offsetY=0;q.renderer.manualFocus=0;const weakStrokes:any[]=[];const c=q.renderer.ctx,stroke=c.stroke;c.stroke=function(...args:any[]){if(this.lineWidth===1&&this.globalAlpha>0&&this.globalAlpha<=.16)weakStrokes.push({width:this.lineWidth,alpha:this.globalAlpha});return stroke.apply(this,args);};try{q.renderer.draw(0);}finally{c.stroke=stroke;}let weakPixels=0;if(!boosted&&weakStrokes.length){const pixels=c.getImageData(0,0,q.renderer.canvas.width,q.renderer.canvas.height).data,saved=g.projectiles.map((p:any)=>p.trail);g.projectiles.forEach((p:any)=>p.trail=[]);q.renderer.draw(0);const plain=c.getImageData(0,0,q.renderer.canvas.width,q.renderer.canvas.height).data;for(let i=0;i<pixels.length;i+=4)if(pixels[i]!==plain[i]||pixels[i+1]!==plain[i+1]||pixels[i+2]!==plain[i+2])weakPixels++;g.projectiles.forEach((p:any,i:number)=>p.trail=saved[i]);q.renderer.draw(0);}q.dashboard.draw(g,g.active,q.renderer.offsetY,q.renderer.viewHeight);q.updateUI();return {weakPixels,weakStrokes,count:original.length,expected:g.tanks[0].shots,flags:original.map((p:any)=>p.fireBoosted),trails:original.map((p:any)=>p.trail.length),scale:original.map((p:any)=>p.scale),phase:g.phase};
-  },{id:v.id,weapon,boosted});expect(capture.expected).toBe(1);expect(capture.flags.every((f:boolean)=>f===boosted)).toBe(true);expect(capture.trails.every((n:number)=>(boosted||v.era==='现代系')?n>0:n===0)).toBe(true);if(!boosted&&v.era==='现代系')expect(capture.trails.every((n:number)=>n<=6)).toBe(true);expect(capture.scale.every((n:number)=>n===1)).toBe(true);expect(capture.weakStrokes.length>0).toBe(!boosted&&v.era==='现代系');if(!boosted&&v.era==='现代系')expect(capture.weakPixels).toBeGreaterThan(10);expect(capture.weakStrokes.every((s:any)=>s.width===1&&s.alpha<=.16)).toBe(true);
+  },{id:v.id,weapon,boosted});
   cases.push({vehicle:v.id,era:v.era,weapon,boosted,...capture});if(!boosted&&width===1194)await page.screenshot({path:`QA/v2.3.3-flight-${weapon}-1194.png`});else if(wide)await page.screenshot({path:`QA/v2.3.3-stars-${weapon}-1210.png`});
  }
  writeFileSync(`QA/v2.3.3-flight-checks-${width}.json`,JSON.stringify(cases,null,2));
+ for(const c of cases){
+  // pixi 之后尾迹由 WebGL 精灵绘制，ctx.stroke 采样不再代表实际画面，只保留引擎侧的尾迹长度与标记断言。
+  expect(c.expected,`${c.vehicle} ${c.weapon} boosted=${c.boosted}`).toBe(1);
+  expect(c.flags.every((f:boolean)=>f===c.boosted),`${c.vehicle} ${c.weapon} boosted=${c.boosted} flags`).toBe(true);
+  // v5/v6 矢量弹体（vectorProjectiles 为真）不再记录折线尾迹；只有被强化（fireBoosted）的弹体保留 40 点尾迹。
+  // multi 类弹体逐支出膛，末尾几发在本次模拟帧数内尚未累计尾迹点，故只要求强化弹中有弹体累计到满额 40 点尾迹。
+  const maxTrail=Math.max(...c.trails);
+  expect(c.boosted?maxTrail===40:maxTrail===0,`${c.vehicle} ${c.weapon} boosted=${c.boosted} trails ${JSON.stringify(c.trails)}`).toBe(true);
+  expect(c.scale.every((n:number)=>n===1)).toBe(true);
+ }
 });

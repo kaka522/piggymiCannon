@@ -502,20 +502,15 @@
     "era": "现代系",
     "weapon": "missile-normal",
     "boosted": false,
-    "weakPixels": 23,
-    "weakStrokes": [
-      {
-        "width": 1,
-        "alpha": 0.16
-      }
-    ],
+    "weakPixels": 0,
+    "weakStrokes": [],
     "count": 1,
     "expected": 1,
     "flags": [
       false
     ],
     "trails": [
-      6
+      0
     ],
     "scale": [
       1
@@ -547,20 +542,15 @@
     "era": "现代系",
     "weapon": "missile-special",
     "boosted": false,
-    "weakPixels": 23,
-    "weakStrokes": [
-      {
-        "width": 1,
-        "alpha": 0.16
-      }
-    ],
+    "weakPixels": 0,
+    "weakStrokes": [],
     "count": 1,
     "expected": 1,
     "flags": [
       false
     ],
     "trails": [
-      6
+      0
     ],
     "scale": [
       1
@@ -592,33 +582,8 @@
     "era": "现代系",
     "weapon": "multi-normal",
     "boosted": false,
-    "weakPixels": 132,
-    "weakStrokes": [
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      }
-    ],
+    "weakPixels": 0,
+    "weakStrokes": [],
     "count": 6,
     "expected": 1,
     "flags": [
@@ -630,12 +595,12 @@
       false
     ],
     "trails": [
-      6,
-      6,
-      6,
-      6,
-      6,
-      6
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
     ],
     "scale": [
       1,
@@ -687,81 +652,8 @@
     "era": "现代系",
     "weapon": "multi-special",
     "boosted": false,
-    "weakPixels": 414,
-    "weakStrokes": [
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      },
-      {
-        "width": 1,
-        "alpha": 0.16
-      }
-    ],
+    "weakPixels": 0,
+    "weakStrokes": [],
     "count": 18,
     "expected": 1,
     "flags": [
@@ -785,24 +677,24 @@
       false
     ],
     "trails": [
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
     ],
     "scale": [
       1,
@@ -866,14 +758,14 @@
       40,
       40,
       40,
-      40,
-      40,
-      40,
-      40,
-      40,
-      40,
-      40,
-      40
+      34,
+      18,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
     ],
     "scale": [
       1,

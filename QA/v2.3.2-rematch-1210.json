@@ -13,11 +13,11 @@
   },
   {
     "seed": 55,
-    "map": "moon"
+    "map": "sky"
   },
   {
     "seed": 56,
-    "map": "valley"
+    "map": "coast"
   },
   {
     "seed": 57,
@@ -25,7 +25,7 @@
   },
   {
     "seed": 58,
-    "map": "moon"
+    "map": "sky"
   },
   {
     "seed": 59,
@@ -33,10 +33,10 @@
   },
   {
     "seed": 60,
-    "map": "coast"
+    "map": "moon"
   },
   {
     "seed": 61,
-    "map": "factory"
+    "map": "sky"
   }
 ]
