@@ -1,8 +1,8 @@
 {
-  "afterHit": 808,
+  "afterHit": 799,
   "landed": {
     "y": 702,
-    "hp": 808,
+    "hp": 799,
     "remaining": 1.7916666666666667,
     "current": 0,
     "kind": "fall"

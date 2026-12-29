@@ -21,10 +21,10 @@
   "move": false,
   "item": false,
   "world": [
-    1920,
-    960
+    2688,
+    1344
   ],
-  "viewWidth": 1280,
+  "viewWidth": 1792,
   "bodyScaled": false,
   "overlay": ""
 }

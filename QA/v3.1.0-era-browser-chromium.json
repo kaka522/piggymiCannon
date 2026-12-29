@@ -1,24 +1,32 @@
 [
   {
     "target": "water",
-    "version": "normalised-era-cycle-v1",
+    "version": "source-projectile-bits-v1",
     "event": {
-      "time": 0.34999999999999976,
+      "time": 0.31666666666666654,
       "action": 1,
       "round": 1,
       "actor": 0,
       "type": "damage",
-      "summary": "咪猪头→大猪头，大铅弹／直接命中：基础140 ×1.0000[系别相克（本作规则）古代系→未来系] ×1.0000[弹体scale（实际实现）] ×1.0000[未强化] ×1.0000[海怪发怒] ×1.0000[水鬼雪天] ×1.0000[继承／外部boost修正] ×1.0000[地雷直击／踩踏系数] ×0.9401[距离衰减]，计算132，护盾吸收20，实际扣血112，HP 930→818",
+      "summary": "咪猪头→大猪头，大铅弹／直接命中：基础156 ×1.1000[原属性古代弹→未来目标增伤（0x80→0x18）] ×0.9524[原版防御换算] ×0.9904[原版整数结算] ×1.0000[弹体scale（实际实现）] ×1.0000[未强化] ×1.0000[海怪发怒] ×1.0000[水鬼雪天] ×1.0000[继承／外部boost修正] ×1.0000[地雷直击／踩踏系数] ×0.9885[距离衰减]，计算160，护盾吸收20，实际扣血140，HP 930→790",
       "data": {
         "cause": "direct",
         "weapon": "cannon-normal",
         "projectile": 1,
-        "impact": 20,
-        "base": 140,
+        "impact": 24,
+        "base": 156,
         "factors": [
           {
-            "source": "系别相克（本作规则）古代系→未来系",
-            "value": 1
+            "source": "原属性古代弹→未来目标增伤（0x80→0x18）",
+            "value": 1.1
+          },
+          {
+            "source": "原版防御换算",
+            "value": 0.9523809523809523
+          },
+          {
+            "source": "原版整数结算",
+            "value": 0.9904049438933159
           },
           {
             "source": "弹体scale（实际实现）",
@@ -46,15 +54,30 @@
           },
           {
             "source": "距离衰减",
-            "value": 0.9400977227225267
+            "value": 0.9885057471264368
           }
         ],
-        "formula": "round(base × scale × boost × mineScale × distanceScale × eraScale)",
+        "affinity": {
+          "model": "source-projectile-bits-v1",
+          "attackerAttrib": 128,
+          "defenderCharacter": 24,
+          "before": 146,
+          "after": 160,
+          "steps": [
+            {
+              "source": "加trunc(d/10)",
+              "before": 146,
+              "after": 160
+            }
+          ]
+        },
+        "bullseye": false,
+        "formula": "源距离/威力/防御整数结算 → 高位×8/10 → 加trunc(d/10) → 低位×9/10 → 弹体/地雷修正",
         "dig": {
-          "radius": 44.4,
-          "depth": 42.25,
+          "radius": 177,
+          "depth": 117,
           "digBoost": 1,
-          "source": "武器挖土（不乘入伤害）"
+          "source": "原版Round；强化不改变挖土"
         },
         "origin": {
           "projectileStart": 1,
@@ -66,38 +89,42 @@
             "vehicle": "cannon",
             "hp": 920,
             "maxHP": 920,
-            "x": 245.39371337295876,
-            "y": 401.21913047311756,
-            "vx": 136.94401842635742,
-            "vy": -95.88923401486485,
+            "x": 255.55119872214226,
+            "y": 381.7067826623646,
+            "vx": 99.42189024007746,
+            "vy": -69.6159570091606,
             "relative": 35,
             "absolute": 35,
             "power": 14,
             "wind": 0,
-            "rngIndex": 10
+            "rngIndex": 12
           },
           "impact": {
-            "x": 331.6684449815635,
-            "y": 386.8146630437528,
-            "age": 0.6300000000000004
+            "x": 334.1771703279826,
+            "y": 399,
+            "age": 0.7933333333333348
           },
           "boost": 1,
           "fireBoosted": false,
-          "weaponBase": 140,
+          "weaponBase": 156,
           "fullDamageArea": {
-            "blastDistance": 18,
+            "blastDistance": 0.6199533674753752,
             "directCore": {
-              "xRadius": 23,
-              "yRadius": 32,
-              "yCenter": -9
-            }
+              "xRadius": 1.5,
+              "yRadius": 1.5,
+              "yCenter": -33
+            },
+            "reference": "head",
+            "model": "source-radial",
+            "coordinates": "axis-aligned-source-grid",
+            "bodyModel": "source-aabb-v1"
           },
           "dragon": null
         },
-        "requested": 132,
-        "actual": 112,
+        "requested": 160,
+        "actual": 140,
         "hpBefore": 930,
-        "hpAfter": 818,
+        "hpAfter": 790,
         "shieldBefore": 20,
         "shieldAfter": 0,
         "absorbed": 20,
@@ -109,12 +136,54 @@
         "weaponName": "大铅弹",
         "relation": "enemy",
         "rules": {
-          "eraDamageVersion": "normalised-era-cycle-v1",
+          "aiItemStrategy": "position-first-v1",
+          "aiDistanceModel": "viewport-distance-v2",
+          "aiTeamSafety": "causal-native-excavation-v2",
+          "aiSkipWaitSeconds": 3,
+          "aiNearDistanceFraction": 0.2,
+          "aiSelfRescue": "wait-once-live-chain-v1",
+          "aiSupportStrategy": "three-native-head-impacts-v1",
+          "aiTransferStrategy": "expert-safe-landing-v1",
+          "aiFinalSafety": "deterministic-safe-miss-recovery-v1",
+          "powerAssist": false,
+          "tankBlocking": false,
+          "launchModel": "source-range-linear-v1",
+          "launchReference": {
+            "range": 43,
+            "fullSpeed": 730,
+            "gravity": 230
+          },
+          "carrierGravity": "uniform-per-map",
+          "fallSpeedFactor": 1.15,
+          "supplyFallLimit": 300,
+          "aiNormalErrorBase": 70,
+          "idleAimPreparation": true,
+          "corpseBodyModel": "source-aabb-until-out-v1",
+          "homingModel": "source-lookahead-v1",
+          "homingProbeRadius": 450,
+          "restoreMaximumFraction": 0.6,
+          "dukeSpeedMultiplier": 1.1395348837209303,
+          "minimumPower": 1,
+          "projectileOwnCollision": false,
+          "friendlyFireAllowsSelfSplash": true,
+          "restoreFalloff": "impact-distance-v1",
+          "weatherCycle": "full-rounds-v1",
+          "weatherCombinedChance": 0.025,
+          "weatherClearRounds": 5,
+          "motionVersion": "screen-tempo-v1",
+          "motionScale": 1.4,
+          "eraDamageVersion": "source-projectile-bits-v1",
+          "bodyModel": "source-aabb-v1",
+          "damageReference": "fixed-foot-v1",
+          "battleArtScale": 1.4,
+          "bridgeThickness": 280,
+          "mapLayout": "expanded-platform-spacing-v1",
           "雾": false,
           "火线": false,
           "雪": false,
           "自伤": false,
           "友伤": false,
+          "坠落伤害": false,
           "直接选择暴龙": false
         },
         "reaction": "direct",
@@ -130,32 +199,40 @@
           "rage": false
         }
       },
-      "sequence": 22,
-      "rngIndex": 246
+      "sequence": 29,
+      "rngIndex": 248
     },
     "self": true,
     "ally": true
   },
   {
     "target": "missile",
-    "version": "normalised-era-cycle-v1",
+    "version": "source-projectile-bits-v1",
     "event": {
-      "time": 0.34999999999999976,
+      "time": 0.31666666666666654,
       "action": 1,
       "round": 1,
       "actor": 0,
       "type": "damage",
-      "summary": "咪猪头→大猪头，大铅弹／直接命中：基础140 ×0.8000[系别相克（本作规则）古代系→现代系] ×1.0000[弹体scale（实际实现）] ×1.0000[未强化] ×1.0000[海怪发怒] ×1.0000[水鬼雪天] ×1.0000[继承／外部boost修正] ×1.0000[地雷直击／踩踏系数] ×0.9401[距离衰减]，计算105，护盾吸收20，实际扣血85，HP 1100→1015",
+      "summary": "咪猪头→大猪头，大铅弹／直接命中：基础156 ×1.0000[原属性无修正（0x80→0x20）] ×0.8547[原版防御换算] ×0.9939[原版整数结算] ×1.0000[弹体scale（实际实现）] ×1.0000[未强化] ×1.0000[海怪发怒] ×1.0000[水鬼雪天] ×1.0000[继承／外部boost修正] ×1.0000[地雷直击／踩踏系数] ×0.9885[距离衰减]，计算131，护盾吸收20，实际扣血111，HP 1100→989",
       "data": {
         "cause": "direct",
         "weapon": "cannon-normal",
         "projectile": 1,
-        "impact": 20,
-        "base": 140,
+        "impact": 24,
+        "base": 156,
         "factors": [
           {
-            "source": "系别相克（本作规则）古代系→现代系",
-            "value": 0.8
+            "source": "原属性无修正（0x80→0x20）",
+            "value": 1
+          },
+          {
+            "source": "原版防御换算",
+            "value": 0.8547008547008547
+          },
+          {
+            "source": "原版整数结算",
+            "value": 0.9939244186046512
           },
           {
             "source": "弹体scale（实际实现）",
@@ -183,15 +260,24 @@
           },
           {
             "source": "距离衰减",
-            "value": 0.9400977227225267
+            "value": 0.9885057471264368
           }
         ],
-        "formula": "round(base × scale × boost × mineScale × distanceScale × eraScale)",
+        "affinity": {
+          "model": "source-projectile-bits-v1",
+          "attackerAttrib": 128,
+          "defenderCharacter": 32,
+          "before": 131,
+          "after": 131,
+          "steps": []
+        },
+        "bullseye": false,
+        "formula": "源距离/威力/防御整数结算 → 高位×8/10 → 加trunc(d/10) → 低位×9/10 → 弹体/地雷修正",
         "dig": {
-          "radius": 44.4,
-          "depth": 42.25,
+          "radius": 177,
+          "depth": 117,
           "digBoost": 1,
-          "source": "武器挖土（不乘入伤害）"
+          "source": "原版Round；强化不改变挖土"
         },
         "origin": {
           "projectileStart": 1,
@@ -203,38 +289,42 @@
             "vehicle": "cannon",
             "hp": 920,
             "maxHP": 920,
-            "x": 245.39371337295876,
-            "y": 401.21913047311756,
-            "vx": 136.94401842635742,
-            "vy": -95.88923401486485,
+            "x": 255.55119872214226,
+            "y": 381.7067826623646,
+            "vx": 99.42189024007746,
+            "vy": -69.6159570091606,
             "relative": 35,
             "absolute": 35,
             "power": 14,
             "wind": 0,
-            "rngIndex": 10
+            "rngIndex": 12
           },
           "impact": {
-            "x": 331.6684449815635,
-            "y": 386.8146630437528,
-            "age": 0.6300000000000004
+            "x": 334.1771703279826,
+            "y": 399,
+            "age": 0.7933333333333348
           },
           "boost": 1,
           "fireBoosted": false,
-          "weaponBase": 140,
+          "weaponBase": 156,
           "fullDamageArea": {
-            "blastDistance": 18,
+            "blastDistance": 0.6199533674753752,
             "directCore": {
-              "xRadius": 23,
-              "yRadius": 32,
-              "yCenter": -9
-            }
+              "xRadius": 1.5,
+              "yRadius": 1.5,
+              "yCenter": -33
+            },
+            "reference": "head",
+            "model": "source-radial",
+            "coordinates": "axis-aligned-source-grid",
+            "bodyModel": "source-aabb-v1"
           },
           "dragon": null
         },
-        "requested": 105,
-        "actual": 85,
+        "requested": 131,
+        "actual": 111,
         "hpBefore": 1100,
-        "hpAfter": 1015,
+        "hpAfter": 989,
         "shieldBefore": 20,
         "shieldAfter": 0,
         "absorbed": 20,
@@ -246,12 +336,54 @@
         "weaponName": "大铅弹",
         "relation": "enemy",
         "rules": {
-          "eraDamageVersion": "normalised-era-cycle-v1",
+          "aiItemStrategy": "position-first-v1",
+          "aiDistanceModel": "viewport-distance-v2",
+          "aiTeamSafety": "causal-native-excavation-v2",
+          "aiSkipWaitSeconds": 3,
+          "aiNearDistanceFraction": 0.2,
+          "aiSelfRescue": "wait-once-live-chain-v1",
+          "aiSupportStrategy": "three-native-head-impacts-v1",
+          "aiTransferStrategy": "expert-safe-landing-v1",
+          "aiFinalSafety": "deterministic-safe-miss-recovery-v1",
+          "powerAssist": false,
+          "tankBlocking": false,
+          "launchModel": "source-range-linear-v1",
+          "launchReference": {
+            "range": 43,
+            "fullSpeed": 730,
+            "gravity": 230
+          },
+          "carrierGravity": "uniform-per-map",
+          "fallSpeedFactor": 1.15,
+          "supplyFallLimit": 300,
+          "aiNormalErrorBase": 70,
+          "idleAimPreparation": true,
+          "corpseBodyModel": "source-aabb-until-out-v1",
+          "homingModel": "source-lookahead-v1",
+          "homingProbeRadius": 450,
+          "restoreMaximumFraction": 0.6,
+          "dukeSpeedMultiplier": 1.1395348837209303,
+          "minimumPower": 1,
+          "projectileOwnCollision": false,
+          "friendlyFireAllowsSelfSplash": true,
+          "restoreFalloff": "impact-distance-v1",
+          "weatherCycle": "full-rounds-v1",
+          "weatherCombinedChance": 0.025,
+          "weatherClearRounds": 5,
+          "motionVersion": "screen-tempo-v1",
+          "motionScale": 1.4,
+          "eraDamageVersion": "source-projectile-bits-v1",
+          "bodyModel": "source-aabb-v1",
+          "damageReference": "fixed-foot-v1",
+          "battleArtScale": 1.4,
+          "bridgeThickness": 280,
+          "mapLayout": "expanded-platform-spacing-v1",
           "雾": false,
           "火线": false,
           "雪": false,
           "自伤": false,
           "友伤": false,
+          "坠落伤害": false,
           "直接选择暴龙": false
         },
         "reaction": "direct",
@@ -267,8 +399,8 @@
           "rage": false
         }
       },
-      "sequence": 22,
-      "rngIndex": 246
+      "sequence": 29,
+      "rngIndex": 248
     },
     "self": true,
     "ally": true
