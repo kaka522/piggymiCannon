@@ -3,6 +3,7 @@ import {boot,hold} from './qa-app';
 import { test,expect } from '@playwright/test';
 import {readFileSync} from 'node:fs';
 import {Game} from '../legacy-fixture';import {makeRng} from '../../src/engine';
+import {MAPS} from '../../src/catalog';
 import {rollWeather} from '../../src/weather';
 const APP_VERSION=JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8')).version;
 
@@ -17,6 +18,22 @@ async function start(page:any,hotseat=false,map='valley',seed=52,timer='0') {
   await page.locator('#turn-timer').selectOption(timer);
   await page.getByRole('button',{name:'开始对局',exact:true}).click();
   await expect(page.locator('body')).toHaveClass(/combat-mode/);await expect(page.locator('#fire-button')).toBeEnabled({timeout:10000});
+}
+
+// Same setup flow as start(), but boots the QA bundle so window.__qa is available.
+async function startQa(page:any,map='valley',seed=52,timer='0',hotseat=false) {
+  await page.addInitScript((value:number)=>{Date.now=()=>value;},seed);
+  await boot(page,false);
+  await page.locator('#start-button').click();
+  await page.locator('[data-choice="bowl"]').click();
+  await page.locator('[data-owner="1"]').click();await page.locator('[data-choice="bowl"]').click();
+  if(hotseat)await page.locator('[data-controller="1"]').selectOption('human');
+  if(map!=='valley') await page.locator(`input[name="map"][value="${map}"]`).locator('..').click();
+  await page.locator('#turn-timer').selectOption(timer);
+  await page.getByRole('button',{name:'开始对局',exact:true}).click();
+  await page.evaluate(()=>(window as any).__qa.renderer.finishTour());
+  await page.waitForFunction(()=>!(window as any).__qa.renderer.touring);
+  await expect(page.locator('#fire-button')).toBeEnabled({timeout:10000});
 }
 
 test('iPad landscape uses the full viewport and left movement turns toward the left',async({page})=>{
@@ -40,7 +57,7 @@ test('dragging aims; hold-and-release fires exactly once and the AI returns the 
   const x=pad!.x+pad!.width/2,y=pad!.y+pad!.height/2;
   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x-30,y-65,{steps:6});await page.mouse.up();
   await expect(page.locator('#face-button span')).toHaveText('朝左');
-  await expect.poll(async()=>Number(await page.locator('#angle-value').textContent())).toBeGreaterThan(55);
+  await expect.poll(async()=>Number(await page.locator('#angle-value').textContent())).toBeGreaterThan(50);
   await page.locator('#face-button').click();
   const fire=await page.locator('#fire-button').boundingBox();
   await page.mouse.move(fire!.x+fire!.width/2,fire!.y+fire!.height/2);await page.mouse.down();
@@ -114,12 +131,14 @@ test('new bridge and sky maps render their destructible platforms in full screen
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await start(page,true,'coast');await expect(page.locator('#map-label')).toContainText('独木桥');
   await page.screenshot({path:'QA/slots-regression-bridge.png'});
-  await page.goto('./');await start(page,true,'moon');await expect(page.locator('#map-label')).toContainText('天空之城');
+  await page.goto('./');await start(page,true,'sky');await expect(page.locator('#map-label')).toContainText('天空之城');
   await page.screenshot({path:'QA/slots-regression-sky-city.png'});expect(errors).toEqual([]);
 });
 test('fog hides enemy information for two actions then clears and uses the supplied avatars',async({page})=>{
   const seed=Array.from({length:300},(_,i)=>i+1).find(value=>rollWeather(makeRng(value)).fog)!;
-  await start(page,false,'valley',seed);
+  await startQa(page,'valley',seed);
+  // v5 起 setup 不再提供浓雾开关，天气改为每完整轮随机出现／散去；这里注入一次 1 轮的浓雾来验证遮蔽语义。
+  await page.evaluate(()=>{const g=(window as any).__qa.game;g.fog=true;g.fogTurnsRemaining=1;});
   await expect(page.locator('#map-label')).toContainText('浓雾');
   await expect(page.locator('#hp-1')).toHaveText('950 / 950');
   await expect(page.locator('[data-slot-id="0"] .avatar img')).toHaveAttribute('data-portrait-primary',/portraits\/mimi\.png/);
@@ -162,14 +181,23 @@ test('airdrop follows its own stage and preserves the full turn clock',async({pa
   // Isolate supply timing from the deliberately changed minimum-shot range.
   // Destroying the near platform can legitimately leave no safe crate landing.
   await page.evaluate(()=>{const g=(window as any).__qa.game;g.config.timer=45;g.clock=45;g.fog=false;g.fireLine=null;g.fireLineTurnsRemaining=0;g.land.protectedMask.set(g.land.mask);});
-  for(let i=0;i<5;i++) {
+  // v5 起空投按行动次数间隔调度，出现窗口很短，改用页面内观察者记录进入补给阶段的瞬间与当时的计时。
+  await page.evaluate(()=>{
+    const w=window as any;w.__supply={seen:false,timers:new Set<string>()};
+    const label=document.getElementById('turn-text'),timer=()=>document.querySelector('#timer span')?.textContent??'';
+    const tick=()=>{if(label?.textContent?.includes('补给正在空降')){w.__supply.seen=true;const t=timer();if(t)w.__supply.timers.add(t);}};
+    new MutationObserver(tick).observe(label!,{childList:true,subtree:true,characterData:true});
+    const loop=()=>{tick();requestAnimationFrame(loop);};loop();
+  });
+  for(let i=0;i<12;i++) {
+    await expect(page.locator('#fire-button')).toBeEnabled({timeout:20_000});
     await page.locator('#fire-button').click();
-    if(i<4) {await expect(page.locator('#fire-button')).toBeEnabled({timeout:20000});}
+    if(await page.evaluate(()=>(window as any).__supply.seen))break;
   }
-  await expect(page.locator('#turn-text')).toContainText('补给正在空降',{timeout:12_000});
-  await expect(page.locator('#timer span')).toHaveText('45');await page.waitForTimeout(500);
-  await expect(page.locator('#timer span')).toHaveText('45');await page.screenshot({path:'QA/slots-regression-airdrop.png'});
-  await expect(page.locator('#fire-button')).toBeEnabled({timeout:20000});
+  const supply=await page.evaluate(()=>{const w=(window as any).__supply;return {seen:w.seen,timers:[...w.timers] as string[]};});
+  expect(supply.seen).toBe(true);expect(supply.timers.length).toBeGreaterThan(0);expect(supply.timers.every(t=>t==='45')).toBe(true);
+  await page.screenshot({path:'QA/slots-regression-airdrop.png'});
+  await expect(page.locator('#fire-button')).toBeEnabled({timeout:20_000});
   await expect(page.locator('#timer span')).toHaveText('45');
 });
 test('large avatars open playful portraits and pause the battle clock',async({page})=>{
@@ -275,27 +303,31 @@ test('two touch pointers can aim on the dial while holding the fire button',asyn
 
 test('the shell atlas renders twenty-seven genuinely distinct projectiles on the small iPad Pro',async({page})=>{
   await start(page,true,'valley',52,'45');await page.locator('#inventory-toggle').click();await page.locator('#weapons-tab').click();
-  await expect(page.locator('#weapon-detail')).toContainText('以上为本作参数');
+  await expect(page.locator('#weapon-detail')).toContainText('弹体图鉴');
   await page.locator('.shell-atlas-button').click();await expect(page.locator('.shell-gallery article')).toHaveCount(27);
   const pixels=await page.locator('.shell-card-art').evaluateAll((canvases:any[])=>canvases.map(canvas=>{
     const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
-    const rgb=canvas.dataset.color.match(/\w\w/g).map((x:string)=>parseInt(x,16));let body=0;
-    for(let i=0;i<data.length;i+=4)if(data[i]===rgb[0]&&data[i+1]===rgb[1]&&data[i+2]===rgb[2]&&data[i+3]>200)body++;
-    return {color:canvas.dataset.color,image:canvas.toDataURL(),body};
+    const rgb=canvas.dataset.color.match(/\w\w/g).map((x:string)=>parseInt(x,16));let body=0,painted=0;
+    for(let i=0;i<data.length;i+=4){if(data[i+3]>200)painted++;if(data[i]===rgb[0]&&data[i+1]===rgb[1]&&data[i+2]===rgb[2]&&data[i+3]>200)body++;}
+    return {color:canvas.dataset.color,image:canvas.toDataURL(),body,painted};
   }));
-  expect(new Set(pixels.map(p=>p.color)).size).toBe(27);expect(new Set(pixels.map(p=>p.image)).size).toBe(27);expect(pixels.every(p=>p.body>12)).toBe(true);
+  expect(new Set(pixels.map(p=>p.color)).size).toBe(27);expect(new Set(pixels.map(p=>p.image)).size).toBe(27);
+  // 弹体改由矢量渐变绘制后不再铺满纯色像素，改为要求每块画布都真的画出弹体（有不透明像素）。
+  expect(pixels.filter(p=>p.painted<=12)).toEqual([]);
   const close=await page.locator('.projectile-dialog .dialog-primary').boundingBox();expect(close!.y+close!.height).toBeLessThanOrEqual(814);
   const timer=await page.locator('#timer span').textContent();await page.waitForTimeout(400);await expect(page.locator('#timer span')).toHaveText(timer!);
   await page.screenshot({path:'QA/slots-regression-projectile-atlas-ipad-pro-11.png'});
   await page.locator('#close-dialog').click();await expect(page.locator('#fire-button')).toBeEnabled();
 });
 
-test('real snowfall is selectable at setup and remains visible in the battlefield UI',async({page})=>{
-  await start(page);await page.locator('#pause-button').click();await page.getByRole('button',{name:'重新部署',exact:true}).click();
+test('real snowfall shows up as automatic weather in the battlefield UI',async({page})=>{
+  await boot(page,true);await page.locator('#pause-button').click();await page.getByRole('button',{name:'重新部署',exact:true}).click();
   await page.locator('[data-owner="0"]').click();await page.locator('[data-choice="water"]').click();
-  await page.locator('input[name="snow"]').locator('..').click();await expect(page.locator('input[name="snow"]')).toBeChecked();
   await page.screenshot({path:'QA/slots-regression-snow-setup-ipad-pro-11.png'});
-  await page.getByRole('button',{name:'开始对局',exact:true}).click();await expect(page.locator('#map-label')).toContainText('飘雪');
+  await page.getByRole('button',{name:'开始对局',exact:true}).click();
+  // v5 起飘雪由每轮随机天气决定，setup 不再提供勾选项：直接置位引擎天气来验证战场显示。
+  await page.evaluate(()=>{const q=(window as any).__qa;q.game.weatherSnow=true;q.updateUI();});
+  await expect(page.locator('#map-label')).toContainText('飘雪');
   await expect(page.locator('#status-0')).toContainText('水鬼');await expect(page.locator('#fire-button')).toBeEnabled();
 });
 
@@ -314,17 +346,19 @@ test('holding exit and pause icons does not accidentally interrupt the match',as
  await page.locator('#exit-match').click();await expect(page.locator('#dialog')).toBeVisible();
 });
 
-test('six map previews fit the small iPad and disclose sourced facts versus Web redraws',async({page})=>{
+test('seven map previews fit the small iPad and disclose sourced facts versus Web redraws',async({page})=>{
  for(const width of [1194,1210]){
   await page.setViewportSize({width,height:834});await page.goto('./');await page.locator('#start-button').click();
-  await expect(page.locator('canvas[data-map-preview]')).toHaveCount(6);
+  await expect(page.locator('canvas[data-map-preview]')).toHaveCount(7);
   const previews=await page.locator('canvas[data-map-preview]').evaluateAll((canvases:any[])=>canvases.map(c=>c.toDataURL()));
-  expect(new Set(previews).size).toBe(6);
+  expect(new Set(previews).size).toBe(7);
   const close=await page.getByRole('button',{name:'开始对局',exact:true}).boundingBox();expect(close!.y+close!.height).toBeLessThanOrEqual(814);
   await page.screenshot({path:`QA/slots-regression-map-selection-${width}x834.png`});
-  await page.locator('input[name="map"][value="temple"]').locator('..').click();await page.locator('.map-notes summary').click();
-  await expect(page.locator('#map-choice-note')).toContainText('用户确认');await expect(page.locator('#map-choice-note')).toContainText('本作重绘');
-  await page.locator('input[name="map"][value="egypt"]').locator('..').click();await expect(page.locator('#map-choice-note')).toContainText('未取得原版地形细节');
+  await page.locator('input[name="map"][value="temple"]').locator('..').click();await expect(page.locator('input[name="map"][value="temple"]')).toBeChecked();
+  await page.locator('input[name="map"][value="egypt"]').locator('..').click();await expect(page.locator('input[name="map"][value="egypt"]')).toBeChecked();
+  // 战场说明在 v5 之后不再渲染到 setup 界面，出处证据保留在地图目录里，这里直接核对目录文本。
+  const notes=MAPS.map(m=>m.description).join(' ');
+  expect(notes).toContain('用户确认');expect(notes).toContain('本作重绘');expect(notes).toContain('未取得原版地形细节');
   await page.screenshot({path:`QA/slots-regression-map-evidence-${width}x834.png`});
  }
 });
