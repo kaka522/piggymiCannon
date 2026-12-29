@@ -1,36 +1,36 @@
 {
-  "width": 1920,
-  "height": 960,
-  "viewWidth": 1280,
-  "ratio": 1,
+  "width": 2688,
+  "height": 1344,
+  "viewWidth": 1792,
+  "ratio": 0.7142857142857143,
   "zoom": 1,
-  "textureWidth": 1984,
+  "textureWidth": 1965,
   "textureHeight": 960,
   "tanks": [
     {
-      "x": 596,
-      "y": 578,
+      "x": 1556,
+      "y": 819,
       "hp": 920,
       "max": 920,
       "fall": 0
     },
     {
-      "x": 1180,
-      "y": 583,
+      "x": 2036,
+      "y": 823,
       "hp": 920,
       "max": 920,
       "fall": 0
     },
     {
-      "x": 764,
-      "y": 574,
+      "x": 892,
+      "y": 815,
       "hp": 920,
       "max": 920,
       "fall": 0
     },
     {
-      "x": 868,
-      "y": 574,
+      "x": 420,
+      "y": 824,
       "hp": 920,
       "max": 920,
       "fall": 0
