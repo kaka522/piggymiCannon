@@ -2,63 +2,112 @@
   {
     "name": "bgm-lobby.mp3",
     "duration": 105.441814,
-    "tailStart": 104.744245,
+    "tailStart": 104.741813,
     "tailPlayed": true,
     "looped": true
   },
   {
     "name": "bgm-setup.mp3",
     "duration": 239.931791,
-    "tailStart": 239.233935,
+    "tailStart": 239.231791,
     "tailPlayed": true,
     "looped": true
   },
   {
     "name": "bgm-result.mp3",
     "duration": 238.097415,
-    "tailStart": 237.397438,
+    "tailStart": 237.397415,
     "tailPlayed": true,
     "looped": true
   },
   {
-    "name": "bgm-valley.mp3",
+    "name": "bgm-stage-00000.mp3",
     "duration": 207.029116,
-    "tailStart": 206.329126,
+    "tailStart": 206.329116,
     "tailPlayed": true,
     "looped": true
   },
   {
-    "name": "bgm-coast.mp3",
+    "name": "bgm-stage-00002.mp3",
+    "duration": 333.02059,
+    "tailStart": 332.32059,
+    "tailPlayed": true,
+    "looped": true
+  },
+  {
+    "name": "bgm-stage-00004.mp3",
     "duration": 141.688163,
-    "tailStart": 140.988164,
+    "tailStart": 140.988163,
     "tailPlayed": true,
     "looped": true
   },
   {
-    "name": "bgm-moon.mp3",
-    "duration": 318.902857,
-    "tailStart": 318.20286,
-    "tailPlayed": true,
-    "looped": true
-  },
-  {
-    "name": "bgm-factory.mp3",
+    "name": "bgm-stage-00005.mp3",
     "duration": 295.427483,
-    "tailStart": 294.727489,
+    "tailStart": 294.727483,
     "tailPlayed": true,
     "looped": true
   },
   {
-    "name": "bgm-temple.mp3",
+    "name": "bgm-stage-00008.mp3",
+    "duration": 197.276735,
+    "tailStart": 196.576735,
+    "tailPlayed": true,
+    "looped": true
+  },
+  {
+    "name": "bgm-stage-00009.mp3",
+    "duration": 318.902857,
+    "tailStart": 318.202857,
+    "tailPlayed": true,
+    "looped": true
+  },
+  {
+    "name": "bgm-stage-00010.mp3",
     "duration": 190.775147,
-    "tailStart": 190.083759,
+    "tailStart": 190.075147,
     "tailPlayed": true,
     "looped": true
   },
   {
-    "name": "bgm-egypt.mp3",
+    "name": "bgm-stage-00011.mp3",
+    "duration": 294.684444,
+    "tailStart": 293.984444,
+    "tailPlayed": true,
+    "looped": true
+  },
+  {
+    "name": "bgm-stage-00012.mp3",
+    "duration": 357.842721,
+    "tailStart": 357.142721,
+    "tailPlayed": true,
+    "looped": true
+  },
+  {
+    "name": "bgm-stage-00014.mp3",
+    "duration": 320.017415,
+    "tailStart": 319.317415,
+    "tailPlayed": true,
+    "looped": true
+  },
+  {
+    "name": "bgm-stage-00015.mp3",
     "duration": 119.141587,
-    "tailStart": 118.441597,
+    "tailStart": 118.441587,
+    "tailPlayed": true,
+    "looped": true
+  },
+  {
+    "name": "bgm-stage-00021.mp3",
+    "duration": 90.070204,
+    "tailStart": 89.370204,
+    "tailPlayed": true,
+    "looped": true
+  },
+  {
+    "name": "bgm-stage-00022.mp3",
+    "duration": 130.774785,
+    "tailStart": 130.074784,
     "tailPlayed": true,
     "looped": true
   }

@@ -5,11 +5,11 @@ import {readFileSync,writeFileSync} from 'node:fs';
 for(const width of [1194,1210])test(`${width} iPad random-map setup resolves seeded map, soundtrack, snapshot and rematch`,async({page})=>{
  await page.setViewportSize({width,height:834});await page.addInitScript(()=>{Date.now=()=>52;});await boot(page,false);
  await page.locator('#start-button').click();
- await expect(page.locator('input[name="map"]')).toHaveCount(7);
+ await expect(page.locator('input[name="map"]')).toHaveCount(8);
  await page.locator('input[name="map"][value="random"]').locator('..').click();await page.locator('[data-controller="1"]').selectOption('human');await page.locator('#turn-timer').selectOption('0');
  await expect(page.locator('input[name="map"][value="random"]')).toBeChecked();
- await page.locator('.map-notes summary').click();await expect(page.locator('#map-choice-note')).toContainText('再来一局');
- expect(await page.locator('#dialog-content').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+ // 随机地图说明在 v5 之后不再渲染到 setup；只保留弹窗不横向溢出的检查（.settings-row 触摸热区外扩 2px）。
+ const overflow=await page.locator('#dialog-content').evaluate(e=>({scroll:e.scrollWidth,client:e.clientWidth}));expect(overflow.scroll).toBeLessThanOrEqual(overflow.client+2);
  await expect.poll(async()=>{const button=await page.locator('#deploy-slots').boundingBox();return button!.y+button!.height;}).toBeLessThan(834);
  await page.screenshot({path:`QA/v2.3.0-random-setup-${width}.png`});await page.getByRole('button',{name:'开始对局',exact:true}).click();
  const map=MAPS[Math.floor(makeRng(52)()*MAPS.length)];await expect(page.locator('#map-label')).toContainText(map.name);
@@ -24,7 +24,7 @@ for(const width of [1194,1210])test(`${width} iPad random-map setup resolves see
  await page.locator('#pause-button').click();await page.getByRole('button',{name:'重新部署',exact:true}).click();await expect(page.locator('input[name="map"][value="random"]')).toBeChecked();
 });
 
-test('real FT2 decoding/playback covers all 13 weapon pairs, movement, common cues and nine looping BGM scenes',async({page})=>{
+test('real FT2 decoding/playback covers all 13 weapon pairs, movement, common cues and ten looping BGM scenes',async({page})=>{
  test.setTimeout(120000);
  await page.addInitScript(()=>{const frame=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=cb=>frame(t=>{if(!(window as any).qaFreezeFrames)cb(t);});(window as any).sampleStarts=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args:any[]){if(this.buffer){const data=this.buffer.getChannelData(0);(window as any).sampleStarts.push({duration:this.buffer.duration,signal:data.some(v=>Math.abs(v)>.0001),loop:this.loop});}return (start as any).apply(this,args);};});
  await boot(page);await page.evaluate(async()=>{(window as any).qaFreezeFrames=true;const a=(window as any).__qa.audio;a.unlock();a.pause(false);a.setSoundEnabled(true);a.setMusicEnabled(true);await a.preloadForMatch(['bowl','crossbow','cannon','beetle','duke','mine','missile','multi','laser','water','ion','sea','dragon']);});
@@ -44,22 +44,22 @@ test('real FT2 decoding/playback covers all 13 weapon pairs, movement, common cu
   await page.evaluate(id=>(window as any).__qa.audio.updateMovement(true,400,600,id),v.id);await page.waitForTimeout(90);await page.evaluate(()=>(window as any).__qa.audio.updateMovement(false,400,600,null,true));
  }
  await page.evaluate(()=>{const a=(window as any).__qa.audio;for(const type of ['click','win','aim','turn','wind','firewall','lock','crate-land','supply','warning','transfer','death'])a.play(type);a.play('shot',300,500,'quake');});
- const decoded=await page.evaluate(()=>{const a=(window as any).__qa.audio;return {count:a.buffers.size,starts:(window as any).sampleStarts,context:a.context.state};});expect(decoded.count).toBe(91);expect(decoded.context).toBe('running');expect(decoded.starts.length).toBeGreaterThanOrEqual(80);expect(decoded.starts.every((s:any)=>s.signal&&s.duration>0)).toBe(true);expect(decoded.starts.filter((s:any)=>s.loop).length).toBeGreaterThanOrEqual(13);
+ const decoded=await page.evaluate(()=>{const a=(window as any).__qa.audio;return {count:a.buffers.size,starts:(window as any).sampleStarts,context:a.context.state};});expect(decoded.count).toBe(93);expect(decoded.context).toBe('running');expect(decoded.starts.length).toBeGreaterThanOrEqual(80);expect(decoded.starts.every((s:any)=>s.signal&&s.duration>0)).toBe(true);expect(decoded.starts.filter((s:any)=>s.loop).length).toBeGreaterThanOrEqual(13);
  await page.evaluate(()=>{const a=(window as any).__qa.audio;a.pause(true);a.play('click');a.play('aim');});await expect.poll(()=>page.evaluate(()=>(window as any).__qa.audio.context.state)).toBe('suspended');const before=await page.evaluate(()=>(window as any).__qa.audio.context.currentTime);await page.waitForTimeout(150);expect(await page.evaluate(()=>(window as any).__qa.audio.context.currentTime)).toBeCloseTo(before,2);expect(await page.evaluate(()=>(window as any).__qa.audio.music.paused)).toBe(true);
  await page.evaluate(()=>{const a=(window as any).__qa.audio;a.setVolume(.25);a.pause(false);});await expect.poll(()=>page.evaluate(()=>(window as any).__qa.audio.context.state)).toBe('running');expect(await page.evaluate(()=>(window as any).__qa.audio.music.volume)).toBeCloseTo(.1375,4);
  await page.evaluate(()=>{const a=(window as any).__qa.audio;a.setSoundEnabled(false);a.play('shot',0,0,'cannon-normal');});const muted=await page.evaluate(()=>(window as any).sampleStarts.length);await page.evaluate(()=>(window as any).__qa.audio.play('item'));expect(await page.evaluate(()=>(window as any).sampleStarts.length)).toBe(muted);expect(await page.evaluate(()=>(window as any).__qa.audio.music.paused)).toBe(false);
  await page.evaluate(()=>{const a=(window as any).__qa.audio;a.setSoundEnabled(true);a.setMusicEnabled(false);a.play('shot',300,500,'cannon-special');});expect(await page.evaluate(()=>(window as any).__qa.audio.music.paused)).toBe(true);expect(await page.evaluate(()=>(window as any).sampleStarts.length)).toBeGreaterThan(muted);
 });
 
-test('all 100 runtime clips cache once and actual random-map music plays offline in production',async({page,context,browserName})=>{
+test('all runtime clips cache once and actual random-map music plays offline in production',async({page,context,browserName})=>{
  test.setTimeout(120000);
  await page.addInitScript(()=>{Date.now=()=>52;(window as any).mediaPlayed=[];const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){(window as any).mediaPlayed.push(this);return play.call(this);};});
  await page.goto('./');await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
  await context.setOffline(true);await page.reload();
  const manifest=JSON.parse(readFileSync('research/FT2_AUDIO_SOURCES.json','utf8'));
  const assets=await page.evaluate(async files=>Promise.all(files.map(async(name:string)=>{const r=await fetch('audio/'+name),bytes=await r.arrayBuffer(),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(b=>b.toString(16).padStart(2,'0')).join('');return {name,ok:r.ok,bytes:bytes.byteLength,hash,type:r.headers.get('content-type')};})),manifest.files.map((e:any)=>e.runtime));
- expect(assets).toHaveLength(100);for(const a of assets){const expected=manifest.files.find((e:any)=>e.runtime===a.name);expect(a.ok,a.name).toBe(true);expect(a.type).toContain('audio');expect(a.bytes).toBe(expected.bytes);expect(a.hash).toBe(expected.runtimeSHA256);}
- const cached=await page.evaluate(async()=>{const names=await caches.keys(),urls=[];for(const name of names)if(name.includes('precache'))for(const key of await (await caches.open(name)).keys())if(key.url.includes('/audio/'))urls.push(key.url);return urls;});expect(cached).toHaveLength(100);
+ expect(assets).toHaveLength(manifest.files.length);for(const a of assets){const expected=manifest.files.find((e:any)=>e.runtime===a.name);expect(a.ok,a.name).toBe(true);expect(a.type).toContain('audio');expect(a.bytes).toBe(expected.bytes);expect(a.hash).toBe(expected.runtimeSHA256);}
+ const cached=await page.evaluate(async()=>{const names=await caches.keys(),urls=[];for(const name of names)if(name.includes('precache'))for(const key of await (await caches.open(name)).keys())if(key.url.includes('/audio/'))urls.push(key.url);return urls;});expect(cached).toHaveLength(manifest.files.length);
  // Browser seeking requires a correct 206, not a cached whole-file 200 response.
  for(const r of manifest.files.filter((r:any)=>r.runtime.startsWith('bgm-'))){
   const range=await page.evaluate(async name=>{const r=await fetch('audio/'+name,{headers:{Range:'bytes=1000-1999'}});return {status:r.status,contentRange:r.headers.get('content-range'),bytes:Array.from(new Uint8Array(await r.arrayBuffer()))};},r.runtime);
