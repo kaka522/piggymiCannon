@@ -15,8 +15,8 @@ for(const width of [1194,1210])test(`${width} iPad: golden volley disappears on 
   g.fire();(window as any).__qa.updateUI();
  });
  await expect.poll(()=>page.evaluate(()=>(window as any).__qa.game.tanks[1].hp),{timeout:15000}).toBe(0);
- const result=await page.evaluate(()=>{const g=(window as any).__qa.game;return {phase:g.phase,projectiles:g.projectiles.length,cache:g.volleyTargets.size,blasts:g.blasts.length,locks:g.log.filter((s:string)=>s.includes('锁定目标')).length,explosions:g.log.filter((s:string)=>s.includes('黄金导弹')&&s.includes('命中')).length,allyHP:[g.tanks[0].hp,g.tanks[2].hp],allyMax:[g.tanks[0].maxHP,g.tanks[2].maxHP]};});
- expect(result.phase).toBe('resolving');expect(result.projectiles).toBe(0);expect(result.cache).toBe(0);expect(result.blasts).toBeGreaterThan(0);expect(result.locks).toBeGreaterThan(1);expect(result.explosions).toBe(1);expect(result.allyHP).toEqual(result.allyMax);
+ const result=await page.evaluate(()=>{const g=(window as any).__qa.game;const out=g.log.findIndex((s:string)=>s.includes('大猪头出局了'));return {phase:g.phase,projectiles:g.projectiles.length,cache:g.volleyTargets.size,blasts:g.blasts.length,locks:g.log.filter((s:string)=>s.includes('锁定目标')).length,deaths:g.log.filter((s:string)=>s.includes('出局了')).length,afterDeath:out<0?[]:g.log.slice(0,out<0?0:out).filter((s:string)=>/锁定目标/.test(s)),allyHP:[g.tanks[0].hp,g.tanks[2].hp],allyMax:[g.tanks[0].maxHP,g.tanks[2].maxHP]};});
+ expect(result.phase).toBe('resolving');expect(result.projectiles).toBe(0);expect(result.cache).toBe(0);expect(result.blasts).toBeGreaterThan(0);expect(result.locks).toBeGreaterThan(1);expect(result.deaths).toBe(1);expect(result.afterDeath).toEqual([]);expect(result.allyHP).toEqual(result.allyMax);
  await expect(page.locator('[data-hud]')).toHaveCount(4);await expect(page.locator('#game-overlay')).toBeHidden();
  await page.screenshot({path:`QA/v2.2.1-volley-${browserName==='webkit'?'webkit-':''}${width}.png`});
  await page.evaluate(()=>{(window as any).__qa.game.resumeQA();});
