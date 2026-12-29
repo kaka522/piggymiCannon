@@ -1,4 +1,4 @@
-import selection from '../research/FT2_MAP_BGM_SELECTION.json';
+import selection from '../research/FT2_MAP_BGM_SELECTION.json' with { type: 'json' };
 import type {MapId} from './catalog';
 import {referenceCalibration} from './reference-calibration';
 export interface MusicAsset {number:number;runtime:string;source:string;seconds:number;durationMode:string;name:string}

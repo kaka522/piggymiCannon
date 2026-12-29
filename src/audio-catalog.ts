@@ -1,4 +1,4 @@
-import vehicleAudioGroups from './vehicle-audio-groups.json';
+import vehicleAudioGroups from './vehicle-audio-groups.json' with { type: 'json' };
 import {defaultMapBgmFile,MAP_BGM_FILES} from './map-music';
 export {MAP_BGM_FILES} from './map-music';
 import type {MapId,WeaponId} from './catalog';
