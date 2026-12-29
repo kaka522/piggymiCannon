@@ -18,3 +18,32 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:pages
+  browser:
+    # The Playwright suite drifted from src for months because CI never ran it.
+    # Sharded over four runners to stay inside the workflow time limit.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:pages
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --shard=${{ matrix.shard }}/4
+        env:
+          PIGGY_TEST_BROWSER: chromium
+          CI: true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-report-${{ matrix.shard }}
+          path: |
+            test-results
+            playwright-report
+          retention-days: 7

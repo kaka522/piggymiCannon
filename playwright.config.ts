@@ -1,5 +1,8 @@
 import { defineConfig } from '@playwright/test';
-const webkit=process.env.PIGGY_TEST_BROWSER==='webkit';
+// 'chrome' (default, system Chrome) | 'chromium' (Playwright bundled, used by CI) | 'webkit'
+const target = process.env.PIGGY_TEST_BROWSER;
+const webkit = target === 'webkit';
+const bundled = target === 'chromium';
 
 export default defineConfig({
   testDir: './tests/browser',
@@ -7,7 +10,7 @@ export default defineConfig({
   workers:1,
   timeout:40_000,
   use:{
-    browserName:webkit?'webkit':'chromium',channel:webkit?undefined:'chrome',
+    browserName: webkit ? 'webkit' : 'chromium', channel: webkit || bundled ? undefined : 'chrome',
     headless:true,
     baseURL:'http://localhost:4177/piggymiCannon/',
     viewport:{width:1194,height:834},
