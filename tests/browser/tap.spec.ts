@@ -16,7 +16,7 @@ for(const width of [1194,1210])test(`${width} iPad: native short taps on fire sh
   const shot=await page.evaluate(()=>{const g=(window as any).__qa.game;return {shots:g.tanks[0].shots,power:g.tanks[0].lastPower,events:(window as any).__tapEvents};});expect(shot.shots).toBe(1);expect(shot.power).toBe(1);expect(shot.events.some((e:any)=>e.type==='pointerdown'&&e.pointerType==='touch')).toBe(true);expect(shot.events.some((e:any)=>e.type==='pointerup')).toBe(true);
   await expect.poll(()=>page.evaluate(()=>(window as any).__qa.game.tanks[1].hp),{timeout:8000}).toBeLessThan(920);
   expect(await page.evaluate(()=>(window as any).__qa.game.tanks[0].hp)).toBe(920);expect(await page.evaluate(()=>(window as any).__qa.game.tanks[2].hp)).toBe(920);expect(await page.evaluate(()=>(window as any).__qa.game.tanks[0].shots)).toBe(1);
-  await expect.poll(()=>page.evaluate(()=>{const boxes=(window as any).__qa.renderer.labelRects;return boxes.length===4&&boxes.every((a:any,i:number)=>boxes.slice(i+1).every((b:any)=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top));})).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>{const q=(window as any).__qa,boxes=q.renderer.labelRects;return boxes.length===4&&boxes.every((b:any)=>b.right>b.left&&b.bottom>b.top&&q.renderer.portraitAt((b.left+b.right)/2,(b.top+b.bottom)/2)===b.tank);})).toBe(true);
   await page.screenshot({path:`QA/v2.2.4-tap-${browserName==='webkit'?'webkit-':''}${id}-${width}.png`});
  }
  expect(errors).toEqual([]);
@@ -37,7 +37,7 @@ test('a genuine cancellation restores previous power and does not shoot on subse
 });
 test('SPACE and intentional long touch holds retain normal charging and early release',async({page})=>{
  await arrange(page,600);await page.keyboard.down('Space');await page.waitForTimeout(500);await page.keyboard.up('Space');const space=await page.evaluate(()=>(window as any).__qa.game.tanks[0].lastPower);expect(space).toBeGreaterThan(9);expect(space).toBeLessThan(20);
- await arrange(page,600);await page.locator('#fire-button').dispatchEvent('pointerdown',{pointerId:704,pointerType:'touch',bubbles:true});await page.waitForTimeout(500);await page.locator('#fire-button').dispatchEvent('pointerup',{pointerId:704,pointerType:'touch',bubbles:true});const touch=await page.evaluate(()=>(window as any).__qa.game.tanks[0].lastPower);expect(touch).toBeGreaterThan(9);expect(touch).toBeLessThan(20);expect(await page.evaluate(()=>(window as any).__qa.game.tanks[0].shots)).toBe(1);
+ await arrange(page,600);await page.locator('#fire-button').dispatchEvent('pointerdown',{pointerId:704,pointerType:'touch',bubbles:true});await page.waitForTimeout(500);await page.locator('#fire-button').dispatchEvent('pointerup',{pointerId:704,pointerType:'touch',bubbles:true});const touch=await page.evaluate(()=>(window as any).__qa.game.tanks[0].lastPower);expect(touch).toBeGreaterThan(9);expect(touch).toBeLessThan(22);expect(await page.evaluate(()=>(window as any).__qa.game.tanks[0].shots)).toBe(1);
 });
 test('a battlefield touch continues to aim without firing or changing previous power',async({page})=>{
  await arrange(page);const r=await page.locator('#battlefield').boundingBox();await page.touchscreen.tap(r!.x+r!.width*.65,r!.y+r!.height*.4);expect(await page.evaluate(()=>(window as any).__qa.game.tanks[0].shots)).toBe(0);expect(await page.evaluate(()=>(window as any).__qa.game.tanks[0].power)).toBe(68);

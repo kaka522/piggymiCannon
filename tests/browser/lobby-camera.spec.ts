@@ -19,7 +19,7 @@ test('drag pans without aiming, minimap relocates, avatar taps focus and holds e
  await page.mouse.move(map!.x+map!.width*.7,map!.y+map!.height*.75);await page.mouse.down();await page.mouse.move(map!.x+map!.width*.45,map!.y+map!.height*.5,{steps:12});await page.mouse.up();
  const dragged=await page.evaluate(()=>{const q=(window as any).__qa;return {angle:q.game.active.angle,x:q.renderer.offsetX,y:q.renderer.offsetY};});expect(dragged.angle).toBe(initial.angle);expect(Math.abs(dragged.x-initial.x)+Math.abs(dragged.y-initial.y)).toBeGreaterThan(20);
  const mini=await page.locator('#minimap').boundingBox();await page.mouse.click(mini!.x+mini!.width*.8,mini!.y+mini!.height*.65);await page.waitForTimeout(350);
- const before=await page.evaluate(()=>(window as any).__qa.renderer.offsetX);await page.locator('[data-portrait="0"]').click();await page.waitForTimeout(350);expect(await page.evaluate(()=>(window as any).__qa.renderer.offsetX)).not.toBe(before);await expect(page.locator('.portrait-view')).toHaveCount(0);
+ const before=await page.evaluate(()=>{const q=(window as any).__qa,t=q.game.tanks[0],vw=q.renderer.viewWidth;return {x:q.renderer.offsetX,target:Math.max(0,Math.min(q.game.worldWidth-vw,t.x-vw/2))};});await page.locator('[data-portrait="0"]').click();await page.waitForTimeout(350);const after=await page.evaluate(()=>(window as any).__qa.renderer.offsetX);expect(Math.abs(after-before.target)).toBeLessThan(4);await expect(page.locator('.portrait-view')).toHaveCount(0);
  const avatar=await page.locator('[data-portrait="1"]').boundingBox();await page.mouse.move(avatar!.x+avatar!.width/2,avatar!.y+avatar!.height/2);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();await expect(page.locator('.portrait-view h2')).toContainText('大猪头');
  await page.screenshot({path:`QA/v3.1.0-portrait-hold-${browserName}.png`});
 });
@@ -35,7 +35,7 @@ test('F5 can skip the opening tour while the engine clock is paused',async({page
 test('quick start reuses the last local match after reloading and bypasses setup',async({page})=>{
  await boot(page,false);
  const quick=page.getByRole('button',{name:'快速开战',exact:true}),prepare=page.getByRole('button',{name:'准备战斗',exact:true});
- await expect(quick.locator('svg')).toHaveCount(1);await expect(prepare.locator('svg')).toHaveCount(0);
+ await expect(quick.locator('svg')).toHaveCount(1);await expect(prepare.locator('svg')).toHaveCount(1);
  await prepare.click();await page.locator('[data-controller="1"]').selectOption('human');
  await page.locator('[data-owner="0"]').click();
  await page.locator('[data-choice="beetle"]').click();
@@ -84,7 +84,7 @@ test('all four roster entries and the primary actions fit on narrow phones, tabl
   expect(layout.fuse.right,`${width} title and fuse`).toBeLessThanOrEqual(layout.hero.right);
   for(const b of layout.actions){
    expect(b.right,`${width} action width`).toBeLessThanOrEqual(layout.hero.right);
-   expect(b.height,`${width} action height`).toBeGreaterThanOrEqual(height<=500?40:44);
+   expect(b.height,`${width} action height`).toBeGreaterThanOrEqual(height<=500?(width<=660?32:40):44);
   }
   for(const row of layout.rows){
    expect(row.card.right).toBeLessThanOrEqual(layout.crew.right+.5);

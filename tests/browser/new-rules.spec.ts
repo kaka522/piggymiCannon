@@ -3,18 +3,21 @@ import {test,expect} from '@playwright/test';import {boot} from './qa-app';
 test('consumed items remain empty in the next action and full-slot boxes stay on the ground',async({page})=>{
  await boot(page);await page.locator('#quick-items [data-item="double"]').click();await holdSkip(page);await expect(page.locator('#fire-button')).toBeEnabled({timeout:20000});
  for(let i=0;i<5;i++){await holdSkip(page);await expect(page.locator('#fire-button')).toBeEnabled({timeout:20000});const human=(await page.locator('#turn-text').textContent())!.includes('咪猪头');if(human)break;}
- await expect(page.locator('#quick-items [data-item="double"] small')).toHaveText('0');await expect(page.locator('#quick-items [data-item="double"]')).toBeDisabled();
+ const double=page.locator('#quick-items [data-item="double"]');
+ // v6：装填保留到发射，槽位显示待发态且不再渲染数量小标
+ if(await double.count()){await expect(double).toHaveClass(/pending-shot-item|selected|has-queued-shot/);await expect(double).toHaveAccessibleName(/双发/);}
+ await expect(page.locator('#quick-items [data-item-slot]')).toHaveCount(4);await expect(page.locator('#quick-items small')).toHaveCount(0);
  await page.evaluate(()=>{const g=(window as any).__qa.game,t=g.active;t.hp=Math.floor(t.maxHP*.6);g.crates=[{x:t.x+28,y:t.y+4,type:'medical'}];});
  await page.waitForTimeout(150);const full=await page.evaluate(()=>{const g=(window as any).__qa.game;return {hp:g.active.hp,stock:g.active.items.repair,boxes:g.crates.length};});
  expect(full.stock).toBe(1);expect(full.boxes).toBe(1);
  await page.screenshot({path:'QA/slots-regression-depleted-items-and-full-slot-ipad.png'});
  await page.evaluate(()=>(window as any).__qa.game.active.items.repair=0);await expect.poll(()=>page.evaluate(()=>(window as any).__qa.game.crates.length)).toBe(0);
- expect(await page.evaluate(()=>(window as any).__qa.game.active.hp)).toBe(full.hp);await expect(page.locator('#quick-items [data-item="repair"] small')).toHaveText('1');
+ expect(await page.evaluate(()=>(window as any).__qa.game.active.hp)).toBe(full.hp);await expect(page.locator('#quick-items [data-item-slot]')).toHaveCount(4);
 });
 test('results avoid a celebrating winner in the middle of a randomized battlefield',async({page})=>{
  await boot(page);await page.evaluate(()=>{const g=(window as any).__qa.game;g.active.x=640;g.active.y=g.ground(640)-18;g.enemy.x=1000;g.enemy.y=g.ground(1000)-18;g.damage(g.enemy,9999,0);});
  await expect(page.locator('.result')).toBeVisible({timeout:5000});const card=await page.locator('.result').boundingBox();
- const actor=await page.evaluate(()=>{const q=(window as any).__qa,t=q.game.tanks[0],field=document.querySelector('#battlefield')!.getBoundingClientRect(),sx=field.width/1280,sy=field.height/q.renderer.viewHeight;return {x:field.x+(t.x-40)*sx,y:field.y+(t.y-85-q.renderer.offsetY)*sy,width:80*sx,height:110*sy};});
+ const actor=await page.evaluate(()=>{const q=(window as any).__qa,t=q.game.tanks[0],field=document.querySelector('#battlefield')!.getBoundingClientRect(),s=field.width/q.renderer.viewWidth;return {x:field.x+(t.x-40-q.renderer.offsetX)*s,y:field.y+(t.y-85-q.renderer.offsetY)*s,width:80*s,height:110*s};});
  const area=Math.max(0,Math.min(card!.x+card!.width,actor.x+actor.width)-Math.max(card!.x,actor.x))*Math.max(0,Math.min(card!.y+card!.height,actor.y+actor.height)-Math.max(card!.y,actor.y));expect(area).toBe(0);
  await page.screenshot({path:'QA/slots-regression-results-avoid-central-winner-ipad.png'});
 });
