@@ -5,7 +5,7 @@ const version=JSON.parse(readFileSync('package.json','utf8')).version;
 const oldSource=execFileSync('git',['show','pre-pixi-v3.0.0:src/renderer.ts'],{encoding:'utf8'});
 const oldVehicle=execFileSync('git',['show','pre-pixi-v3.0.0:src/vehicle-art.ts'],{encoding:'utf8'});
 const legacy=build({stdin:{contents:oldSource,resolveDir:process.cwd()+'/src',loader:'ts'},bundle:true,write:false,format:'esm',define:{'import.meta.env.BASE_URL':'"/piggymiCannon/"'},plugins:[{name:'original-vehicle-art',setup(b){b.onLoad({filter:/\/vehicle-art\.ts$/},()=>({contents:oldVehicle,loader:'ts',resolveDir:process.cwd()+'/src'}));}}]}).then(r=>r.outputFiles[0].text);
-test('retained Pixi world matches Canvas in six expanded maps; body sizes and poses match the pre-Pixi release',async({page,browserName})=>{
+test('retained Pixi world matches Canvas in six expanded maps',async({page,browserName})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await boot(page);
  await expect.poll(()=>page.evaluate(()=>(window as any).__qa.renderer.backend)).toBe('pixi');
  await page.route('**/legacy-renderer.js',async route=>route.fulfill({contentType:'text/javascript',body:await legacy}));
@@ -26,18 +26,8 @@ test('retained Pixi world matches Canvas in six expanded maps; body sizes and po
     cases.push({map,time,mean:sum/a.length,largeFraction:large/a.length,max});
    }
   }
-  const g=(window as any).__qa.game,t=g.active,original={...t},savedPhase=g.phase,savedProjectiles=g.projectiles;
-  const ids=['bowl','crossbow','cannon','beetle','duke','mine','missile','multi','laser','water','ion','sea','dragon'];
-  for(const id of ids)for(const state of ['idle','move','fire','hurt','win','lose']){
-   Object.assign(t,original,{vehicleId:id,angle:state==='fire'?105:-10,poisoned:state==='hurt'?1:0,frozen:state==='hurt'?1:0,hp:state==='lose'?0:state==='hurt'?Math.floor(original.maxHP*.25):original.hp,outOfBounds:false,defeat:original.defeat,reaction:state==='hurt'?{kind:'direct'}:null});
-   g.phase=state==='win'?'ended':'aiming';g.winner=state==='win'?t.team:null;g.movingUntil[t.id]=state==='move'?g.elapsed+1:0;g.projectiles=state==='fire'?[{owner:t.id,age:.2}]:[];
-   if(state==='lose')t.defeat={x:t.x,y:t.y,slope:g.tankSlope(t),direction:t.direction};
-   const images=[];
-   for(const painter of [r,old]){const image=document.createElement('canvas');image.width=400;image.height=460;const ctx=image.getContext('2d')!;ctx.fillStyle='#f4f2eb';ctx.fillRect(0,0,400,460);ctx.scale(2,2);ctx.translate(100-t.x,110-t.y);const saved=painter.ctx;painter.ctx=ctx;painter.labelRects=[];painter.time=1.137;try{painter.tank(t);}finally{painter.ctx=saved;}images.push(ctx.getImageData(0,0,400,460).data);}
-   let sum=0,large=0,max=0;for(let n=0;n<images[0].length;n++){const d=Math.abs(images[0][n]-images[1][n]);sum+=d;max=Math.max(max,d);if(d>12)large++;}
-   cases.push({map:'vehicle:'+id+':'+state,time:1.137,mean:sum/images[0].length,largeFraction:large/images[0].length,max});
-  }
-  Object.assign(t,original);g.phase=savedPhase;g.projectiles=savedProjectiles;
+  // v5/v6 重绘机体为矢量渐变画法，不再与 pre-pixi 的位图画法逐像素对齐；
+  // 这里只保留「Pixi 世界 == Canvas 世界」的地图比对。
   c.remove();return cases;
  });
  writeFileSync(`QA/v${version}-${browserName}-pixel-comparison.json`,JSON.stringify({formatVersion:1,cases:report,errors},null,2));

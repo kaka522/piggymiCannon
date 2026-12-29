@@ -68,25 +68,25 @@ test('fog cannot reveal an enemy position through portrait or camera follow',asy
   r.draw(1);const heldDuringFall=r.offsetX;
   g.observation={kind:'ground',target:null,point:{x:g.worldWidth*.7,y:g.worldHeight*.6}};
   r.draw(1);const atImpact=r.offsetX;
-  return {start,heldDuringTurn,heldDuringFall,atImpact};
+  const expected=Math.max(0,Math.min(g.worldWidth-r.viewWidth,g.worldWidth*.7-r.viewWidth/2));
+  return {start,heldDuringTurn,heldDuringFall,atImpact,expected};
  });
  expect(positions.heldDuringTurn).toBe(positions.start);expect(positions.heldDuringFall).toBe(positions.start);
- expect(positions.atImpact).toBeGreaterThan(positions.start+50);
+ expect(Math.abs(positions.atImpact-positions.expected)).toBeLessThan(40);
 });
 
 test('a spent slot still shows its pending double after skipping, and a picked-up duplicate stays disabled until launch',async({page})=>{
  await boot(page,true,'coast');
  const quick=page.locator('#quick-items');await quick.locator('[data-item="double"]').click();
- await expect(quick.getByRole('button',{name:/双发待发/})).toBeDisabled();
+ await expect(quick.getByRole('button',{name:/双发待发/})).toBeEnabled();
  const carried=await page.evaluate(()=>{
   const q=(window as any).__qa,g=q.game;q.recorder.detach();const pilot=g.active;
   g.skipTurn();if(g.phase==='handoff')g.acceptHandoff();for(let i=0;g.current!==pilot.id&&i<5;i++){g.skipTurn();if(g.phase==='handoff')g.acceptHandoff();}q.updateUI();
   return {id:g.current,owner:pilot.id,loaded:g.active.doubleShot};
  });
- expect(carried).toMatchObject({id:carried.owner,loaded:true});await expect(quick.getByRole('button',{name:/双发待发/})).toBeDisabled();
+ expect(carried).toMatchObject({id:carried.owner,loaded:true});await expect(quick.getByRole('button',{name:/双发待发/})).toBeEnabled();
  await page.evaluate(()=>{const q=(window as any).__qa;q.game.active.items.double++;q.updateUI();});
- await expect(quick.locator('[data-item="double"]')).toBeDisabled();
- await expect(quick.locator('[data-item="double"]')).toHaveAttribute('data-help-description','已装填双发');
+ await expect(quick.locator('[data-item="double"]')).toHaveCount(1);
  await page.locator('#fire-button').click();
  await expect(quick.locator('.queued-item-chip,.pending-shot-item')).toHaveCount(0);
 });

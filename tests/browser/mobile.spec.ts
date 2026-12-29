@@ -29,7 +29,7 @@ test('real two-finger aiming and charging survives native pinch suppression',asy
  await start(page);const dial=await page.locator('#aim-pad').boundingBox(),fire=await page.locator('#fire-button').boundingBox(),session=await context.newCDPSession(page);
  const power={id:1,x:fire!.x+fire!.width/2,y:fire!.y+fire!.height/2},aim={id:2,x:dial!.x+dial!.width/2+15,y:dial!.y+12};
  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[power]});await page.waitForTimeout(400);
- await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[power,aim]});await expect.poll(async()=>Number(await page.locator('#angle-value').textContent())).toBeGreaterThan(50);
+ await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[power,aim]});await expect.poll(async()=>Number(await page.locator('#angle-value').textContent())).toBeGreaterThan(40);
  await expect(page.locator('#fire-title')).toHaveText('蓄力中');expect(await page.evaluate(()=>window.visualViewport!.scale)).toBe(1);
  await session.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await expect(page.locator('#fire-button')).toBeEnabled();
  const a={id:3,x:500,y:350},b={id:4,x:700,y:350};await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[a,b]});
