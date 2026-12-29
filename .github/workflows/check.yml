@@ -34,10 +34,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:pages
-      - run: npx playwright install --with-deps chromium
+      # The suite is written against real Chrome (channel:'chrome' in
+      # playwright.config.ts); headless-shell input emulation differs enough to
+      # break hover/edge-pan/wheel-zoom assertions, so CI uses the same browser.
+      - run: npx playwright install --with-deps chrome
       - run: npx playwright test --shard=${{ matrix.shard }}/4
         env:
-          PIGGY_TEST_BROWSER: chromium
           CI: true
       - uses: actions/upload-artifact@v4
         if: failure()
